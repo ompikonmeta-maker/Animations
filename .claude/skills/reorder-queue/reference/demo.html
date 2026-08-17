@@ -1,0 +1,434 @@
+<title>Reorder Queue</title>
+<style>
+  :root {
+    --bg: #f1ede3;
+    --ink: #1e1b16;
+    --ink-2: #5c564a;
+    --ink-3: #948c7b;
+    --line: rgba(30, 27, 22, 0.10);
+    --line-strong: rgba(30, 27, 22, 0.16);
+    --accent: #c97c1f;
+    --accent-strong: #a3620f;
+    --accent-tint: rgba(201, 124, 31, 0.13);
+
+    --card: #fbf9f4;
+    --row: #ffffff;
+    --hover: rgba(30, 27, 22, 0.05);
+    --thumb: rgba(30, 27, 22, 0.22);
+    --shadow-card: 0 1px 2px rgba(30, 27, 22, 0.05), 0 16px 40px -20px rgba(30, 27, 22, 0.28);
+    --shadow-hairline: inset 0 0 0 1px var(--line);
+    --shadow-drag: 0 4px 10px rgba(30, 27, 22, 0.14), 0 18px 34px -12px rgba(30, 27, 22, 0.30);
+
+    --r-card: 16px;
+    --r-control: 11px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121110;
+      --ink: #f2ede3;
+      --ink-2: #b6ae9c;
+      --ink-3: #6b6458;
+      --line: rgba(242, 237, 227, 0.10);
+      --line-strong: rgba(242, 237, 227, 0.16);
+      --accent: #e6a23c;
+      --accent-strong: #f0b25b;
+      --accent-tint: rgba(230, 162, 60, 0.16);
+
+      --card: #1b1917;
+      --row: #201e1a;
+      --hover: rgba(242, 237, 227, 0.06);
+      --thumb: rgba(242, 237, 227, 0.22);
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 20px 48px -22px rgba(0, 0, 0, 0.65);
+      --shadow-drag: 0 6px 14px rgba(0, 0, 0, 0.45), 0 24px 44px -14px rgba(0, 0, 0, 0.6);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121110;
+    --ink: #f2ede3;
+    --ink-2: #b6ae9c;
+    --ink-3: #6b6458;
+    --line: rgba(242, 237, 227, 0.10);
+    --line-strong: rgba(242, 237, 227, 0.16);
+    --accent: #e6a23c;
+    --accent-strong: #f0b25b;
+    --accent-tint: rgba(230, 162, 60, 0.16);
+
+    --card: #1b1917;
+    --row: #201e1a;
+    --hover: rgba(242, 237, 227, 0.06);
+    --thumb: rgba(242, 237, 227, 0.22);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 20px 48px -22px rgba(0, 0, 0, 0.65);
+    --shadow-drag: 0 6px 14px rgba(0, 0, 0, 0.45), 0 24px 44px -14px rgba(0, 0, 0, 0.6);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); }
+  body {
+    color: var(--ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: clamp(20px, 5vw, 56px);
+    display: flex;
+    justify-content: center;
+  }
+  .page { width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 28px; }
+
+  .page-head { display: flex; flex-direction: column; gap: 10px; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+  .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); }
+  h1 { margin: 0; font-size: clamp(24px, 4vw, 30px); font-weight: 650; letter-spacing: -0.015em; text-wrap: balance; }
+  .page-head p { margin: 0; max-width: 58ch; color: var(--ink-2); font-size: 14.5px; line-height: 1.6; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 22px; align-items: start; }
+  @media (max-width: 640px) { .layout { grid-template-columns: 1fr; } }
+
+  /* ---------- queue card ---------- */
+  .queue-card {
+    background: var(--card);
+    border-radius: var(--r-card);
+    box-shadow: var(--shadow-card), var(--shadow-hairline);
+    overflow: hidden;
+  }
+  .queue-head {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
+    padding: 18px 20px 14px; border-bottom: 1px solid var(--line);
+  }
+  .queue-head h2 { margin: 0; font-size: 15px; font-weight: 650; }
+  .queue-head span { font-size: 11.5px; color: var(--ink-3); }
+
+  #rows {
+    position: relative;
+    max-height: 420px;
+    overflow-y: auto;
+    padding: 10px;
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  #rows::-webkit-scrollbar { width: 8px; }
+  #rows::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
+  #rows:hover::-webkit-scrollbar-thumb { background: var(--thumb); }
+
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 10px 10px 6px;
+    margin-bottom: 6px;
+    border-radius: var(--r-control);
+    background: var(--row);
+    box-shadow: var(--shadow-hairline);
+  }
+  .row:last-child { margin-bottom: 0; }
+  .row.placeholder {
+    background: transparent;
+    box-shadow: inset 0 0 0 1.5px dashed var(--line-strong);
+    box-shadow: none;
+    outline: 1.5px dashed var(--line-strong);
+    outline-offset: -1.5px;
+  }
+  .row.dragging {
+    box-shadow: var(--shadow-drag);
+    cursor: grabbing;
+  }
+
+  .handle {
+    flex: none;
+    width: 26px; height: 26px;
+    display: grid; place-items: center;
+    border: none; background: transparent;
+    border-radius: 7px;
+    color: var(--ink-3);
+    cursor: grab;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .handle:hover { background: var(--hover); color: var(--ink-2); }
+  .handle:active { cursor: grabbing; }
+  .handle:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .rank {
+    flex: none;
+    width: 22px; height: 22px;
+    display: grid; place-items: center;
+    border-radius: 999px;
+    background: var(--hover);
+    color: var(--ink-2);
+    font-size: 11px; font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+  .row-main { flex: 1; min-width: 0; }
+  .row-title { font-size: 13.5px; font-weight: 560; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-meta { font-size: 11.5px; color: var(--ink-3); margin-top: 1px; }
+  .row-tag {
+    flex: none;
+    font-size: 10.5px; font-weight: 600;
+    padding: 3px 8px;
+    border-radius: var(--r-control);
+    background: var(--accent-tint);
+    color: var(--accent-strong);
+    white-space: nowrap;
+  }
+
+  /* ---------- side panel ---------- */
+  .panel {
+    background: var(--card);
+    border-radius: var(--r-card);
+    box-shadow: var(--shadow-card), var(--shadow-hairline);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .panel h3 { margin: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+  .panel ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+  .panel ol li {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: var(--ink-2);
+    font-family: ui-monospace, "SF Mono", "JetBrains Mono", monospace;
+  }
+  .panel ol li b { color: var(--ink-3); font-weight: 600; min-width: 14px; }
+  .panel .hint { font-size: 11.5px; color: var(--ink-3); line-height: 1.55; }
+  .panel .hint kbd {
+    font-family: ui-monospace, monospace; font-size: 10.5px;
+    padding: 1px 5px; border-radius: 5px; background: var(--hover); color: var(--ink-2);
+  }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row { transition: none !important; }
+  }
+</style>
+
+<div class="page">
+  <div class="page-head">
+    <span class="eyebrow">Sortable list · component preview</span>
+    <h1>Reorder Queue</h1>
+    <p>Drag a row by its handle to reprioritize the batch queue. The held row lifts to 1.03&times; scale with a shadow; every other row slides into its new slot over 220ms ease-out. Also works from the keyboard — focus a handle, then press <kbd>↑</kbd>/<kbd>↓</kbd>.</p>
+  </div>
+
+  <div class="layout">
+    <div class="queue-card">
+      <div class="queue-head">
+        <h2>Pasteurizer queue</h2>
+        <span>8 batches · drag to reprioritize</span>
+      </div>
+      <div id="rows" role="list" aria-label="Pasteurizer queue, sortable"></div>
+    </div>
+
+    <div class="panel">
+      <div>
+        <h3>Current order</h3>
+        <ol id="orderList"></ol>
+      </div>
+      <div class="hint">Position number updates the instant you drop — this list is the live source of truth the reorder writes back to, not just a visual.</div>
+    </div>
+  </div>
+
+  <div id="live" class="sr-only" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+  const BATCHES = [
+    { id: "b205", name: "Batch #205 — Cheddar Wheel", meta: "Cold Storage A · 620L", tag: "Aged" },
+    { id: "b206", name: "Batch #206 — Gouda", meta: "Cold Storage A · 480L", tag: "Aged" },
+    { id: "b207", name: "Batch #207 — Brie", meta: "Aging Room 3 · 210L", tag: "Soft" },
+    { id: "b208", name: "Batch #208 — Feta", meta: "Brine Tank 2 · 300L", tag: "Brined" },
+    { id: "b209", name: "Batch #209 — Ricotta", meta: "Line 1 · 150L", tag: "Fresh" },
+    { id: "b210", name: "Batch #210 — Mozzarella", meta: "Line 2 · 400L", tag: "Fresh" },
+    { id: "b211", name: "Batch #211 — Blue Cheese", meta: "Aging Room 1 · 180L", tag: "Aged" },
+    { id: "b212", name: "Batch #212 — Camembert", meta: "Aging Room 4 · 220L", tag: "Soft" },
+  ];
+
+  const rowsEl = document.getElementById("rows");
+  const orderListEl = document.getElementById("orderList");
+  const liveEl = document.getElementById("live");
+  const byId = Object.fromEntries(BATCHES.map((b) => [b.id, b]));
+  let order = BATCHES.map((b) => b.id);
+
+  function handleSvg() {
+    return (
+      '<svg width="12" height="12" viewBox="0 0 12 20" fill="currentColor" aria-hidden="true">' +
+      '<circle cx="2" cy="2" r="1.6"/><circle cx="10" cy="2" r="1.6"/>' +
+      '<circle cx="2" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/>' +
+      '<circle cx="2" cy="18" r="1.6"/><circle cx="10" cy="18" r="1.6"/>' +
+      '</svg>'
+    );
+  }
+
+  function makeRow(id) {
+    const b = byId[id];
+    const row = document.createElement("div");
+    row.className = "row";
+    row.dataset.id = id;
+    row.setAttribute("role", "listitem");
+    row.innerHTML =
+      '<button type="button" class="handle" aria-label="Drag to reorder ' + b.name + '" aria-roledescription="sortable handle">' + handleSvg() + '</button>' +
+      '<span class="rank"></span>' +
+      '<span class="row-main"><div class="row-title">' + b.name + '</div><div class="row-meta">' + b.meta + '</div></span>' +
+      '<span class="row-tag">' + b.tag + '</span>';
+    return row;
+  }
+
+  function render() {
+    rowsEl.innerHTML = "";
+    order.forEach((id) => rowsEl.appendChild(makeRow(id)));
+    syncRanks();
+  }
+
+  function syncRanks() {
+    [...rowsEl.querySelectorAll(".row")].forEach((row, i) => {
+      const rankEl = row.querySelector(".rank");
+      if (rankEl) rankEl.textContent = i + 1;
+    });
+    orderListEl.innerHTML = order
+      .map((id, i) => '<li><b>' + (i + 1) + '</b>' + byId[id].name.replace("Batch ", "") + '</li>')
+      .join("");
+  }
+
+  render();
+
+  // ---------- relative-to-scroll-container top, accounts for current scroll position ----------
+  function relTop(el) {
+    const r = el.getBoundingClientRect();
+    const cr = rowsEl.getBoundingClientRect();
+    return r.top - cr.top + rowsEl.scrollTop;
+  }
+
+  function flipOthers(mutate) {
+    const others = [...rowsEl.querySelectorAll(".row:not(.dragging)")];
+    const first = new Map(others.map((el) => [el, el.getBoundingClientRect()]));
+    mutate();
+    others.forEach((el) => {
+      const before = first.get(el);
+      const after = el.getBoundingClientRect();
+      const dy = before.top - after.top;
+      if (dy) {
+        el.style.transition = "none";
+        el.style.transform = "translateY(" + dy + "px)";
+        requestAnimationFrame(() => {
+          el.style.transition = "transform 220ms ease-out";
+          el.style.transform = "";
+        });
+      }
+    });
+  }
+
+  rowsEl.addEventListener("pointerdown", (e) => {
+    const handle = e.target.closest(".handle");
+    if (!handle) return;
+    if (e.button !== undefined && e.button !== 0) return;
+    e.preventDefault();
+
+    const row = handle.closest(".row");
+    const startClientY = e.clientY;
+    const startTop = relTop(row);
+    const rect = row.getBoundingClientRect();
+    const width = rect.width;
+    const height = rect.height;
+
+    const placeholder = document.createElement("div");
+    placeholder.className = "row placeholder";
+    placeholder.style.height = height + "px";
+    row.parentNode.insertBefore(placeholder, row);
+
+    row.classList.add("dragging");
+    row.style.position = "absolute";
+    row.style.top = startTop + "px";
+    row.style.left = "10px";
+    row.style.width = width - 20 + "px";
+    row.style.zIndex = "50";
+    row.style.transition = "none";
+    row.style.transform = "scale(1.03)";
+
+    document.body.style.userSelect = "none";
+    document.body.style.cursor = "grabbing";
+    handle.setPointerCapture(e.pointerId);
+
+    function onMove(ev) {
+      const dy = ev.clientY - startClientY;
+      row.style.transform = "translateY(" + dy + "px) scale(1.03)";
+
+      const centerY = startTop + dy + height / 2;
+      let targetEl = null;
+      for (const sib of rowsEl.querySelectorAll(".row:not(.dragging)")) {
+        if (sib === placeholder) continue;
+        const top = relTop(sib);
+        const h = sib.getBoundingClientRect().height;
+        if (centerY < top + h / 2) { targetEl = sib; break; }
+      }
+      const wantsEnd = !targetEl;
+      const alreadyThere = wantsEnd ? placeholder === rowsEl.lastElementChild : placeholder.nextSibling === targetEl;
+      if (!alreadyThere) {
+        flipOthers(() => {
+          if (wantsEnd) rowsEl.appendChild(placeholder);
+          else rowsEl.insertBefore(placeholder, targetEl);
+        });
+      }
+    }
+
+    function onUp(ev) {
+      handle.releasePointerCapture(ev.pointerId);
+      document.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerup", onUp);
+      document.body.style.userSelect = "";
+      document.body.style.cursor = "";
+
+      const targetTop = relTop(placeholder);
+      row.style.transition = "transform 220ms ease-out, box-shadow 220ms ease-out";
+      row.style.transform = "translateY(" + (targetTop - startTop) + "px) scale(1)";
+      row.classList.remove("dragging");
+
+      function finish() {
+        row.removeEventListener("transitionend", finish);
+        rowsEl.insertBefore(row, placeholder);
+        placeholder.remove();
+        row.style.position = "";
+        row.style.top = "";
+        row.style.left = "";
+        row.style.width = "";
+        row.style.zIndex = "";
+        row.style.transform = "";
+        row.style.transition = "";
+        order = [...rowsEl.querySelectorAll(".row")].map((r) => r.dataset.id);
+        syncRanks();
+        const idx = order.indexOf(row.dataset.id) + 1;
+        liveEl.textContent = byId[row.dataset.id].name + " moved to position " + idx + " of " + order.length + ".";
+      }
+      row.addEventListener("transitionend", finish, { once: true });
+    }
+
+    document.addEventListener("pointermove", onMove);
+    document.addEventListener("pointerup", onUp);
+  });
+
+  // ---------- keyboard reordering: focus a handle, press Arrow Up/Down ----------
+  rowsEl.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    const handle = e.target.closest(".handle");
+    if (!handle) return;
+    e.preventDefault();
+    const row = handle.closest(".row");
+    const dir = e.key === "ArrowUp" ? -1 : 1;
+    const rows = [...rowsEl.querySelectorAll(".row")];
+    const idx = rows.indexOf(row);
+    const swapIdx = idx + dir;
+    if (swapIdx < 0 || swapIdx >= rows.length) return;
+
+    flipOthers(() => {
+      if (dir < 0) rowsEl.insertBefore(row, rows[swapIdx]);
+      else rowsEl.insertBefore(row, rows[swapIdx].nextSibling);
+    });
+    row.style.transition = "none";
+    row.classList.add("dragging");
+    requestAnimationFrame(() => {
+      row.style.transition = "box-shadow 220ms ease-out";
+      row.classList.remove("dragging");
+    });
+
+    order = [...rowsEl.querySelectorAll(".row")].map((r) => r.dataset.id);
+    syncRanks();
+    handle.focus();
+    const pos = order.indexOf(row.dataset.id) + 1;
+    liveEl.textContent = byId[row.dataset.id].name + " moved to position " + pos + " of " + order.length + ".";
+  });
+</script>

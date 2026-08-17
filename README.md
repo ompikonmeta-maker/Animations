@@ -25,4 +25,6 @@ animations/
 
 ## Daftar animasi
 
-_(belum ada — animasi pertama akan ditambahkan di sini)_
+| Animasi | Deskripsi | Kode | Skill |
+|---|---|---|---|
+| Running Report | Loader grid piksel 3×3 (varian Drive/Dots/Orbit) untuk proses berjalan lama, dengan label shimmer + timer elapsed | [`animations/running-report/`](animations/running-report/) | [`.claude/skills/running-report-loader/`](.claude/skills/running-report-loader/) |

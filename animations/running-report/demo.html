@@ -1,0 +1,711 @@
+<title>Running Report</title>
+<style>
+  :root {
+    --paper: #f6f5f2;
+    --paper-raised: #ffffff;
+    --ink: #1c1b19;
+    --ink-2: #57534c;
+    --ink-3: #a39e93;
+    --line: #dedad1;
+    --line-strong: #c7c1b5;
+    --accent: #3e6b5c;
+    --accent-soft: #e4ece8;
+    --accent-ink: #ffffff;
+    --shadow: 0 1px 2px rgba(28, 27, 25, 0.04), 0 8px 24px -12px rgba(28, 27, 25, 0.14);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #171614;
+      --paper-raised: #201f1c;
+      --ink: #f2f0ea;
+      --ink-2: #b6b0a4;
+      --ink-3: #6b665c;
+      --line: #2c2a26;
+      --line-strong: #3a372f;
+      --accent: #7fb8a3;
+      --accent-soft: #223029;
+      --accent-ink: #0f1512;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -16px rgba(0, 0, 0, 0.6);
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --paper: #171614;
+    --paper-raised: #201f1c;
+    --ink: #f2f0ea;
+    --ink-2: #b6b0a4;
+    --ink-3: #6b665c;
+    --line: #2c2a26;
+    --line-strong: #3a372f;
+    --accent: #7fb8a3;
+    --accent-soft: #223029;
+    --accent-ink: #0f1512;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 32px -16px rgba(0, 0, 0, 0.6);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    margin: 0;
+    padding: clamp(20px, 5vw, 56px);
+    display: flex;
+    justify-content: center;
+  }
+
+  .page {
+    width: 100%;
+    max-width: 880px;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+  }
+
+  /* ---------- header ---------- */
+  .page-head {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+  }
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(26px, 4vw, 32px);
+    font-weight: 650;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  .page-head p {
+    margin: 0;
+    max-width: 58ch;
+    color: var(--ink-2);
+    font-size: 14.5px;
+    line-height: 1.6;
+  }
+
+  section { display: flex; flex-direction: column; gap: 14px; }
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+
+  /* ---------- report queue (grounded real-world use) ---------- */
+  .queue {
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .queue-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .queue-row:last-child { border-bottom: none; }
+  .file-icon {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .file-icon.dim { opacity: 0.5; }
+  .row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .row-name {
+    font-size: 13.5px;
+    font-weight: 560;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .row-meta { font-size: 11.5px; color: var(--ink-3); }
+  .row-status { flex: none; display: flex; align-items: center; }
+
+  .status-done {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .status-done svg { width: 13px; height: 13px; color: var(--accent); }
+
+  .status-queued {
+    font-size: 12px;
+    color: var(--ink-3);
+    letter-spacing: 0.01em;
+  }
+
+  /* ---------- pixel loader ---------- */
+  .loader { display: flex; align-items: center; gap: 10px; }
+  .grid3 {
+    display: grid;
+    grid-template-columns: repeat(3, var(--cell, 4px));
+    gap: var(--gap, 1.5px);
+    flex: none;
+  }
+  .cell {
+    width: var(--cell, 4px);
+    height: var(--cell, 4px);
+    background: var(--ink);
+    border-radius: 1px;
+  }
+  .cell.round { border-radius: 999px; }
+  .cell.on { animation: pixel-on var(--dur, 650ms) ease-in-out var(--delay, 0ms) infinite; }
+  .cell.off { opacity: 0.07; }
+  .cell.on { opacity: 0.16; }
+
+  .shimmer-label {
+    font-size: 13px;
+    font-weight: 560;
+    background-image: linear-gradient(90deg, var(--ink-3) 35%, var(--ink) 50%, var(--ink-3) 65%);
+    background-size: 220% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    animation: shimmer-text 1.4s linear infinite;
+    white-space: nowrap;
+  }
+  .elapsed {
+    font-family: ui-monospace, "SF Mono", "JetBrains Mono", "Roboto Mono", Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  @keyframes pixel-on {
+    0%, 100% { opacity: 0.16; transform: scale(0.82); }
+    45% { opacity: 1; transform: scale(1); }
+  }
+  @keyframes shimmer-text {
+    0% { background-position: 220% 0; }
+    100% { background-position: -220% 0; }
+  }
+
+  .reduced .cell.on { animation: none !important; opacity: 0.16 !important; transform: none !important; }
+  .reduced .shimmer-label {
+    animation: none !important;
+    background-image: none !important;
+    -webkit-background-clip: initial !important;
+    background-clip: initial !important;
+    color: var(--ink-2) !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cell.on { animation: none !important; opacity: 0.16 !important; transform: none !important; }
+    .shimmer-label {
+      animation: none !important;
+      background-image: none !important;
+      -webkit-background-clip: initial !important;
+      background-clip: initial !important;
+      color: var(--ink-2) !important;
+    }
+  }
+
+  /* ---------- inspector ---------- */
+  .inspector {
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    padding: 22px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 24px;
+  }
+  @media (max-width: 620px) { .inspector { grid-template-columns: 1fr; } }
+
+  .inspector-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 18px 10px;
+    border-radius: 8px;
+    background: var(--paper);
+    border: 1px dashed var(--line-strong);
+  }
+  .inspector-stage .grid3 { --cell: 15px; --gap: 5px; }
+  .inspector-stage .shimmer-label { font-size: 15px; }
+  .inspector-stage .elapsed { font-size: 13px; }
+  .inspector-stage .loader { gap: 14px; }
+
+  .controls { display: flex; flex-direction: column; gap: 18px; }
+  .field { display: flex; flex-direction: column; gap: 7px; }
+  .field-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+
+  .segmented {
+    display: inline-flex;
+    padding: 3px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    gap: 2px;
+  }
+  .segmented button {
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 560;
+    padding: 7px 12px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .segmented button.active { background: var(--accent); color: var(--accent-ink); }
+  .segmented button:focus-visible,
+  input:focus-visible,
+  .switch input:focus-visible + .track {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  input[type="text"] {
+    font: inherit;
+    font-size: 13.5px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .switch-row .field-label { margin: 0; }
+  .switch { position: relative; display: inline-block; width: 34px; height: 20px; flex: none; }
+  .switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .switch .track {
+    position: absolute; inset: 0;
+    background: var(--line-strong);
+    border-radius: 999px;
+    transition: background 0.15s ease;
+  }
+  .switch .track::after {
+    content: "";
+    position: absolute;
+    top: 2px; left: 2px;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--paper-raised);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.25);
+    transition: transform 0.15s ease;
+  }
+  .switch input:checked + .track { background: var(--accent); }
+  .switch input:checked + .track::after { transform: translateX(14px); }
+
+  /* ---------- timing table ---------- */
+  .timing {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    max-width: 220px;
+  }
+  .timing div {
+    font-family: ui-monospace, "SF Mono", "JetBrains Mono", monospace;
+    font-size: 11px;
+    text-align: center;
+    padding: 6px 2px;
+    border-radius: 5px;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .timing div.empty { color: var(--ink-3); border-style: dashed; }
+  .spec-meta {
+    display: flex;
+    gap: 18px;
+    font-size: 12px;
+    color: var(--ink-2);
+    flex-wrap: wrap;
+  }
+  .spec-meta b { color: var(--ink); font-weight: 600; }
+
+  /* ---------- source ---------- */
+  .source {
+    background: var(--paper-raised);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .source-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+  .source-head span:first-child {
+    font-family: ui-monospace, "SF Mono", monospace;
+    color: var(--ink-2);
+  }
+  pre.code {
+    margin: 0;
+    padding: 16px 18px;
+    overflow: auto;
+    max-height: 420px;
+    font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+    font-size: 12.2px;
+    line-height: 1.65;
+    color: var(--ink);
+  }
+  pre.code .cm { color: var(--ink-3); }
+  pre.code .str { color: var(--accent); }
+
+  footer {
+    font-size: 11.5px;
+    color: var(--ink-3);
+    text-align: center;
+    padding-top: 4px;
+  }
+</style>
+
+<div class="page">
+
+  <div class="page-head">
+    <span class="eyebrow">Loading state · component preview</span>
+    <h1>Running Report</h1>
+    <p>Pixel-grid loader for long-running work: a chevron wavefront sweeps across a 3×3 grid while a shimmering label and a live elapsed timer report progress. Three wavefront shapes, one shared rhythm.</p>
+  </div>
+
+  <section>
+    <span class="section-label">Report queue — live</span>
+    <div class="queue">
+      <div class="queue-row">
+        <span class="file-icon">✓</span>
+        <div class="row-main">
+          <span class="row-name">Q3_Regional_Sales.csv</span>
+          <span class="row-meta">4.2 MB</span>
+        </div>
+        <div class="row-status">
+          <span class="status-done">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg>
+            Done · 41s
+          </span>
+        </div>
+      </div>
+
+      <div class="queue-row">
+        <span class="file-icon">⧉</span>
+        <div class="row-main">
+          <span class="row-name">Marketing_Attribution_Report.pdf</span>
+          <span class="row-meta">Requested by you</span>
+        </div>
+        <div class="row-status">
+          <span class="loader" id="queueLoader">
+            <span class="grid3" id="queueGrid"></span>
+            <span class="shimmer-label" id="queueLabel">Churning</span>
+            <span class="elapsed" id="queueElapsed">0.0s</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="queue-row">
+        <span class="file-icon dim">⧗</span>
+        <div class="row-main">
+          <span class="row-name">Vendor_Reconciliation.xlsx</span>
+          <span class="row-meta">Waiting on above</span>
+        </div>
+        <div class="row-status">
+          <span class="status-queued">Queued</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="section-label">Inspector</span>
+    <div class="inspector">
+      <div class="inspector-stage">
+        <span class="loader" id="stageLoader">
+          <span class="grid3" id="stageGrid"></span>
+          <span class="shimmer-label" id="stageLabel">Churning</span>
+          <span class="elapsed" id="stageElapsed">0.0s</span>
+        </span>
+        <div class="spec-meta" id="specMeta"></div>
+      </div>
+
+      <div class="controls">
+        <div class="field">
+          <span class="field-label">Variant</span>
+          <div class="segmented" id="variantPicker">
+            <button data-variant="Drive" class="active">Drive</button>
+            <button data-variant="Dots">Dots</button>
+            <button data-variant="Orbit">Orbit</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Label</span>
+          <input type="text" id="labelInput" value="Churning" maxlength="24" />
+        </div>
+
+        <div class="switch-row">
+          <span class="field-label">Reduced motion</span>
+          <label class="switch">
+            <input type="checkbox" id="reducedToggle" />
+            <span class="track"></span>
+          </label>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Delay map (ms)</span>
+          <div class="timing" id="timingGrid"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <span class="section-label">Source</span>
+    <div class="source">
+      <div class="source-head">
+        <span>loading-state.tsx</span>
+        <span>React · Tailwind</span>
+      </div>
+      <pre class="code" id="sourceCode"></pre>
+    </div>
+  </section>
+
+  <footer>3×3 grid · staggered opacity wavefront · shimmer label · tabular elapsed timer</footer>
+</div>
+
+<script>
+  // ----- pattern data, mirrors the original component's math -----
+  function buildChevron() {
+    return Array.from({ length: 9 }, (_, i) => {
+      const r = Math.floor(i / 3), c = i % 3;
+      return (c + Math.abs(r - 1)) * 90;
+    });
+  }
+  const ORBIT_ORDER = [0, 1, 2, 5, 8, 7, 6, 3];
+  function buildOrbit() {
+    return Array.from({ length: 9 }, (_, i) => {
+      const k = ORBIT_ORDER.indexOf(i);
+      return k === -1 ? null : k * 110;
+    });
+  }
+  const chevron = buildChevron();
+  const orbit = buildOrbit();
+  const PATTERNS = {
+    Drive: { delays: chevron, dur: 650, round: false },
+    Dots: { delays: chevron, dur: 650, round: true },
+    Orbit: { delays: orbit, dur: 950, round: false },
+  };
+
+  function renderGrid(el, pattern) {
+    el.innerHTML = "";
+    pattern.delays.forEach((d) => {
+      const cell = document.createElement("span");
+      cell.className = "cell" + (pattern.round ? " round" : "") + (d === null ? " off" : " on");
+      if (d !== null) {
+        cell.style.setProperty("--delay", d + "ms");
+        cell.style.setProperty("--dur", pattern.dur + "ms");
+      }
+      el.appendChild(cell);
+    });
+  }
+
+  function renderTiming(el, pattern) {
+    el.innerHTML = "";
+    pattern.delays.forEach((d) => {
+      const cell = document.createElement("div");
+      if (d === null) {
+        cell.className = "empty";
+        cell.textContent = "—";
+      } else {
+        cell.textContent = "+" + d;
+      }
+      el.appendChild(cell);
+    });
+  }
+
+  // ----- elapsed timers (deciseconds, matches original useElapsed) -----
+  function makeElapsed(el) {
+    let ds = 0;
+    function format() {
+      const total = ds / 10;
+      if (total < 60) return total.toFixed(1) + "s";
+      return Math.floor(total / 60) + "m " + (total % 60).toFixed(1) + "s";
+    }
+    el.textContent = format();
+    setInterval(() => { ds += 1; el.textContent = format(); }, 100);
+  }
+  makeElapsed(document.getElementById("queueElapsed"));
+  makeElapsed(document.getElementById("stageElapsed"));
+
+  // ----- label binding -----
+  const labelInput = document.getElementById("labelInput");
+  const queueLabel = document.getElementById("queueLabel");
+  const stageLabel = document.getElementById("stageLabel");
+  labelInput.addEventListener("input", () => {
+    const v = labelInput.value || "Churning";
+    queueLabel.textContent = v;
+    stageLabel.textContent = v;
+  });
+
+  // ----- variant picker -----
+  const stageGrid = document.getElementById("stageGrid");
+  const queueGrid = document.getElementById("queueGrid");
+  const timingGrid = document.getElementById("timingGrid");
+  const specMeta = document.getElementById("specMeta");
+  const picker = document.getElementById("variantPicker");
+
+  function applyVariant(name) {
+    const pattern = PATTERNS[name];
+    renderGrid(stageGrid, pattern);
+    renderGrid(queueGrid, pattern);
+    renderTiming(timingGrid, pattern);
+    specMeta.innerHTML = "<span><b>" + pattern.dur + "ms</b> cycle</span><span><b>" + (pattern.round ? "circle" : "square") + "</b> cells</span>";
+    [...picker.children].forEach((b) => b.classList.toggle("active", b.dataset.variant === name));
+  }
+  picker.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    applyVariant(btn.dataset.variant);
+  });
+  applyVariant("Drive");
+
+  // ----- reduced motion toggle (manual override, independent of OS setting) -----
+  const reducedToggle = document.getElementById("reducedToggle");
+  const stageLoader = document.getElementById("stageLoader");
+  const queueLoader = document.getElementById("queueLoader");
+  reducedToggle.addEventListener("change", () => {
+    stageLoader.classList.toggle("reduced", reducedToggle.checked);
+    queueLoader.classList.toggle("reduced", reducedToggle.checked);
+  });
+
+  // ----- source listing with light manual highlighting -----
+  const SOURCE = String.raw`"use client";
+
+import { useEffect, useState } from "react";
+
+/* ─────────────────────────────────────────────────────────
+ * LOADING STATE — pixel-grid loader for long-running work
+ *
+ * Variants:
+ *   Drive  — square cells, chevron wavefront driving right;
+ *            the 650ms cycle is shorter than the sweep, so
+ *            two fronts are always in flight
+ *   Dots   — same wavefront, circular cells
+ *   Orbit  — a comet lapping the grid perimeter
+ *
+ * Paired with a shimmering label and a live elapsed timer
+ * in mono tabular figures. Reduced motion freezes the grid
+ * to its dim state; the timer still ticks.
+ * ───────────────────────────────────────────────────────── */
+
+const chevron = Array.from({ length: 9 }, (_, i) => {
+  const r = Math.floor(i / 3), c = i % 3;
+  return (c + Math.abs(r - 1)) * 90;
+});
+
+const ORBIT_ORDER = [0, 1, 2, 5, 8, 7, 6, 3];
+const orbit = Array.from({ length: 9 }, (_, i) => {
+  const k = ORBIT_ORDER.indexOf(i);
+  return k === -1 ? null : k * 110;
+});
+
+const PATTERNS: Record<string, { delays: (number | null)[]; dur: number; round: boolean }> = {
+  Drive: { delays: chevron, dur: 650, round: false },
+  Dots: { delays: chevron, dur: 650, round: true },
+  Orbit: { delays: orbit, dur: 950, round: false },
+};
+
+function useElapsed() {
+  const [ds, setDs] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setDs((d) => d + 1), 100);
+    return () => clearInterval(t);
+  }, []);
+  const total = ds / 10;
+  if (total < 60) return \`\${total.toFixed(1)}s\`;
+  return \`\${Math.floor(total / 60)}m \${(total % 60).toFixed(1)}s\`;
+}
+
+export default function LoadingState({
+  label = "Churning",
+  variant = "Drive",
+}: {
+  label?: string;
+  variant?: string;
+}) {
+  const elapsed = useElapsed();
+  const { delays, dur, round } = PATTERNS[variant] ?? PATTERNS.Drive;
+
+  return (
+    <div className="flex w-fit items-center gap-2.5">
+      <span aria-hidden className="grid grid-cols-[repeat(3,4px)] gap-[1.5px]">
+        {delays.map((d, i) => (
+          <span
+            key={i}
+            className={\`size-[4px] bg-ink \${round ? "rounded-full" : "rounded-[1px]"}\`}
+            style={{
+              opacity: d === null ? 0.07 : 0.15,
+              animation:
+                d === null ? "none" : \`pixel-on \${dur}ms ease-in-out \${d}ms infinite\`,
+            }}
+          />
+        ))}
+      </span>
+      <span
+        className="bg-clip-text text-[13px] font-medium text-transparent"
+        style={{
+          backgroundImage:
+            "linear-gradient(90deg, var(--ink-3) 35%, var(--ink) 50%, var(--ink-3) 65%)",
+          backgroundSize: "200% 100%",
+          animation: "shimmer-text 1.4s linear infinite",
+        }}
+      >
+        {label}
+      </span>
+      <span className="font-mono text-[12px] text-ink-3 tabular-nums">
+        {elapsed}
+      </span>
+    </div>
+  );
+}`;
+
+  function highlight(src) {
+    const esc = src.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return esc
+      .replace(/(\/\*[\s\S]*?\*\/)/g, '<span class="cm">$1</span>')
+      .replace(/(^|[^:])(\/\/[^\n]*)/g, '$1<span class="cm">$2</span>')
+      .replace(/(&quot;[^&\n]*?&quot;|&#39;[^&\n]*?&#39;)/g, '<span class="str">$1</span>');
+  }
+  document.getElementById("sourceCode").innerHTML = highlight(SOURCE);
+</script>

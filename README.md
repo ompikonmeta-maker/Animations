@@ -28,3 +28,5 @@ animations/
 | Animasi | Deskripsi | Kode | Skill |
 |---|---|---|---|
 | Running Report | Loader grid piksel 3×3 (varian Drive/Dots/Orbit) untuk proses berjalan lama, dengan label shimmer + timer elapsed | [`animations/running-report/`](animations/running-report/) | [`.claude/skills/running-report-loader/`](.claude/skills/running-report-loader/) |
+| Workspace Shell | Shell tool desktop: stage max FHD yang menyusut ke layar kecil, panel mengambang, radius seragam (16px kartu/11px kontrol), sidebar frosted glass + fallback solid, BG aurora/mesh, scroll independen auto-hide | [`animations/workspace-shell/`](animations/workspace-shell/) | [`.claude/skills/workspace-shell/`](.claude/skills/workspace-shell/) |
+| Sidebar Nav | Panel navigasi sidebar: workspace switcher, quick search, tombol aksen "New task" + badge pop-in, item nav dengan highlight hover yang meluncur (sliding pill) | [`animations/sidebar-nav/`](animations/sidebar-nav/) | [`.claude/skills/sidebar-nav/`](.claude/skills/sidebar-nav/) |

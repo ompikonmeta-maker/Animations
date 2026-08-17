@@ -1,0 +1,800 @@
+<title>Creamery Ops</title>
+<style>
+  :root {
+    --bg: #f1ede3;
+    --ink: #1e1b16;
+    --ink-2: #5c564a;
+    --ink-3: #948c7b;
+    --line: rgba(30, 27, 22, 0.10);
+    --line-strong: rgba(30, 27, 22, 0.16);
+    --accent: #c97c1f;
+    --accent-strong: #a3620f;
+    --accent-tint: rgba(201, 124, 31, 0.13);
+    --accent-ink: #2a1600;
+
+    --card-solid: #fbf9f4;
+    --sidebar-glass: rgba(251, 249, 244, 0.62);
+    --sidebar-solid: #f7f3e9;
+    --hover: rgba(30, 27, 22, 0.055);
+    --thumb: rgba(30, 27, 22, 0.22);
+    --shadow-card: 0 1px 2px rgba(30, 27, 22, 0.05), 0 16px 40px -20px rgba(30, 27, 22, 0.28);
+    --shadow-float: 0 2px 5px rgba(30, 27, 22, 0.10), 0 14px 28px -10px rgba(30, 27, 22, 0.24), 0 36px 72px -24px rgba(30, 27, 22, 0.40);
+    --shadow-hairline: inset 0 0 0 1px var(--line);
+    --shadow-glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+
+    --aurora-a: #e2a33d;
+    --aurora-b: #5f9c7c;
+    --aurora-c: #c46a7f;
+
+    --r-card: 16px;
+    --r-control: 11px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121110;
+      --ink: #f2ede3;
+      --ink-2: #b6ae9c;
+      --ink-3: #6b6458;
+      --line: rgba(242, 237, 227, 0.10);
+      --line-strong: rgba(242, 237, 227, 0.16);
+      --accent: #e6a23c;
+      --accent-strong: #f0b25b;
+      --accent-tint: rgba(230, 162, 60, 0.16);
+      --accent-ink: #2a1600;
+
+      --card-solid: #1b1917;
+      --sidebar-glass: rgba(24, 22, 19, 0.55);
+      --sidebar-solid: #1a1815;
+      --hover: rgba(242, 237, 227, 0.07);
+      --thumb: rgba(242, 237, 227, 0.22);
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 20px 48px -22px rgba(0, 0, 0, 0.65);
+      --shadow-float: 0 2px 5px rgba(0, 0, 0, 0.5), 0 18px 36px -12px rgba(0, 0, 0, 0.55), 0 44px 88px -24px rgba(0, 0, 0, 0.7);
+      --shadow-glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+
+      --aurora-a: #a86a1e;
+      --aurora-b: #2f7358;
+      --aurora-c: #8a3f57;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --bg: #121110;
+    --ink: #f2ede3;
+    --ink-2: #b6ae9c;
+    --ink-3: #6b6458;
+    --line: rgba(242, 237, 227, 0.10);
+    --line-strong: rgba(242, 237, 227, 0.16);
+    --accent: #e6a23c;
+    --accent-strong: #f0b25b;
+    --accent-tint: rgba(230, 162, 60, 0.16);
+    --accent-ink: #2a1600;
+
+    --card-solid: #1b1917;
+    --sidebar-glass: rgba(24, 22, 19, 0.55);
+    --sidebar-solid: #1a1815;
+    --hover: rgba(242, 237, 227, 0.07);
+    --thumb: rgba(242, 237, 227, 0.22);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 20px 48px -22px rgba(0, 0, 0, 0.65);
+    --shadow-float: 0 2px 5px rgba(0, 0, 0, 0.5), 0 18px 36px -12px rgba(0, 0, 0, 0.55), 0 44px 88px -24px rgba(0, 0, 0, 0.7);
+    --shadow-glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+
+    --aurora-a: #a86a1e;
+    --aurora-b: #2f7358;
+    --aurora-c: #8a3f57;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  button, input { font: inherit; color: inherit; }
+
+  /* ---------- outer scroll boundary: the ONLY place horizontal scroll can happen ---------- */
+  #viewport {
+    width: 100%;
+    height: 100vh;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  #viewport::-webkit-scrollbar { height: 9px; }
+  #viewport::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
+  #viewport:hover, #viewport.is-scrolling { scrollbar-color: var(--thumb) transparent; }
+  #viewport:hover::-webkit-scrollbar-thumb, #viewport.is-scrolling::-webkit-scrollbar-thumb { background: var(--thumb); }
+
+  /* ---------- stage: FHD at its widest, shrinks to fit smaller screens, height always tracks the screen ---------- */
+  #stage {
+    position: relative;
+    width: 100%;
+    max-width: 1920px;
+    min-width: 0;
+    height: 100%;
+    margin: 0 auto;
+    display: flex;
+    gap: 20px;
+    padding: 20px;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  /* ---------- aurora / mesh backdrop ---------- */
+  .aurora {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .aurora span {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(90px);
+    opacity: 0.55;
+    will-change: transform;
+  }
+  .aurora .b1 { width: 900px; height: 900px; left: -180px; top: -260px; background: var(--aurora-a); animation: drift1 34s ease-in-out infinite; }
+  .aurora .b2 { width: 760px; height: 760px; right: -160px; top: 120px; background: var(--aurora-b); animation: drift2 40s ease-in-out infinite; }
+  .aurora .b3 { width: 820px; height: 820px; left: 30%; bottom: -320px; background: var(--aurora-c); animation: drift3 46s ease-in-out infinite; }
+  @keyframes drift1 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(60px,50px) scale(1.08); } }
+  @keyframes drift2 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(-70px,40px) scale(0.96); } }
+  @keyframes drift3 { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(40px,-60px) scale(1.06); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .aurora span { animation: none !important; }
+    * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  }
+
+  /* ---------- HUD (review controls, not part of the tool itself) ---------- */
+  .hud {
+    position: absolute;
+    z-index: 20;
+    top: 20px;
+    right: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px;
+    border-radius: var(--r-control);
+    background: var(--sidebar-glass);
+    backdrop-filter: blur(20px) saturate(1.4);
+    -webkit-backdrop-filter: blur(20px) saturate(1.4);
+    box-shadow: var(--shadow-card), var(--shadow-hairline);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .hud { background: var(--sidebar-solid); }
+  }
+  .hud button {
+    border: none;
+    background: transparent;
+    color: var(--ink-2);
+    font-size: 11.5px;
+    font-weight: 560;
+    padding: 7px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .hud button.on { background: var(--ink); color: var(--bg); }
+  .hud .div { width: 1px; height: 16px; background: var(--line-strong); }
+
+  /* ==================================================================
+     SIDEBAR — floating, frosted glass
+     ================================================================== */
+  .sidebar {
+    position: relative;
+    z-index: 10;
+    flex: none;
+    width: 264px;
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--r-card);
+    padding: 10px;
+    background: var(--sidebar-glass);
+    backdrop-filter: blur(22px) saturate(1.5);
+    -webkit-backdrop-filter: blur(22px) saturate(1.5);
+    box-shadow: var(--shadow-float), var(--shadow-hairline), var(--shadow-glass-edge);
+  }
+  /* fallback: browsers/contexts without backdrop-filter support get a solid panel */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .sidebar { background: var(--sidebar-solid); }
+  }
+  .force-solid .sidebar { background: var(--sidebar-solid) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+  .ws-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 6px;
+    margin-bottom: 8px;
+    border-radius: var(--r-control);
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.1s, transform 0.1s;
+  }
+  .ws-row:hover { background: var(--hover); }
+  .ws-row:active { transform: scale(0.97); }
+  .ws-mark {
+    flex: none;
+    width: 32px; height: 32px;
+    border-radius: var(--r-control);
+    background: var(--ink);
+    color: var(--bg);
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+    font-weight: 650;
+  }
+  .ws-text { min-width: 0; flex: 1; }
+  .ws-name { display: block; font-size: 13px; font-weight: 560; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ws-sub { display: block; font-size: 11px; line-height: 1.25; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ws-row svg.chev { flex: none; color: var(--ink-3); }
+
+  .search-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 10px;
+    margin-bottom: 8px;
+    border-radius: var(--r-control);
+    background: var(--hover);
+    box-shadow: var(--shadow-hairline);
+  }
+  .search-row svg { flex: none; color: var(--ink-3); }
+  .search-row input {
+    flex: 1; min-width: 0; border: none; background: transparent; outline: none;
+    font-size: 12.5px; color: var(--ink);
+  }
+  .search-row input::placeholder { color: var(--ink-3); }
+  .search-row kbd {
+    flex: none; width: 18px; height: 18px; display: grid; place-items: center;
+    border-radius: 6px; background: var(--card-solid); color: var(--ink-3);
+    font-size: 10px; box-shadow: var(--shadow-hairline);
+  }
+
+  .new-task {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 7px 8px;
+    margin-bottom: 10px;
+    border-radius: var(--r-control);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 560;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.1s, transform 0.1s;
+  }
+  .new-task:hover { background: var(--accent-tint); }
+  .new-task:active { transform: scale(0.97); }
+  .new-task .plus {
+    flex: none; margin-left: auto;
+    width: 16px; height: 16px; border-radius: 999px;
+    background: var(--accent); color: #fff;
+    display: grid; place-items: center;
+  }
+
+  .nav-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  .nav-scroll::-webkit-scrollbar { width: 8px; }
+  .nav-scroll::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
+  .nav-scroll:hover, .nav-scroll.is-scrolling { scrollbar-color: var(--thumb) transparent; }
+  .nav-scroll:hover::-webkit-scrollbar-thumb, .nav-scroll.is-scrolling::-webkit-scrollbar-thumb { background: var(--thumb); }
+
+  .nav-list { position: relative; display: flex; flex-direction: column; gap: 14px; }
+  .nav-pill {
+    position: absolute;
+    left: 0; right: 0;
+    border-radius: 9px;
+    background: var(--hover);
+    opacity: 0;
+    pointer-events: none;
+    transition: top 220ms cubic-bezier(.23,1,.32,1), height 220ms cubic-bezier(.23,1,.32,1), opacity 150ms ease;
+  }
+  .nav-section-label {
+    padding: 4px 8px 5px;
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--ink-3);
+  }
+  .nav-items { display: flex; flex-direction: column; gap: 1px; }
+  .nav-item {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    border: none;
+    background: transparent;
+    padding: 7px 8px;
+    border-radius: 9px;
+    cursor: pointer;
+    text-align: left;
+    transition: transform 0.15s;
+  }
+  .nav-item:active { transform: scale(0.97); }
+  .nav-item .ic { flex: none; display: flex; color: var(--ink-3); }
+  .nav-item.active .ic { color: var(--ink); }
+  .nav-item .lbl { flex: 1; min-width: 0; font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .nav-item.active .lbl { color: var(--ink); font-weight: 560; }
+  .nav-item .count {
+    flex: none; height: 18px; min-width: 18px; padding: 0 5px;
+    border-radius: 999px; display: grid; place-items: center;
+    font-size: 10.5px; font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    background: var(--accent-tint); color: var(--accent-strong);
+  }
+  .nav-item.active .count { background: var(--card-solid); color: var(--ink-2); box-shadow: var(--shadow-hairline); }
+  .nav-item .count.pop { animation: pop-in 240ms cubic-bezier(.23,1,.32,1) both; }
+  @keyframes pop-in { 0% { transform: scale(0.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  .nav-item .plusbtn {
+    flex: none; width: 18px; height: 18px; display: grid; place-items: center;
+    border-radius: 6px; color: var(--ink-3); opacity: 0;
+    transition: opacity 0.1s, background-color 0.1s, color 0.1s;
+  }
+  .nav-item:hover .plusbtn { opacity: 1; }
+  .nav-item .plusbtn:hover { background: var(--line-strong); color: var(--ink-2); }
+
+  .recent-item {
+    display: flex; flex-direction: column; gap: 1px;
+    padding: 6px 8px; border-radius: 9px; cursor: pointer;
+    transition: background-color 0.1s;
+  }
+  .recent-item:hover { background: var(--hover); }
+  .recent-item .r-name { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .recent-item .r-meta { font-size: 10.5px; color: var(--ink-3); }
+
+  /* ==================================================================
+     WORK AREA — floating opaque cards
+     ================================================================== */
+  .workarea {
+    position: relative;
+    z-index: 10;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    gap: 20px;
+  }
+  .card {
+    background: var(--card-solid);
+    border-radius: var(--r-card);
+    box-shadow: var(--shadow-card), var(--shadow-hairline);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .main-card { flex: 1; min-width: 0; }
+  .card-head {
+    flex: none;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 20px 22px 14px;
+    border-bottom: 1px solid var(--line);
+  }
+  .card-head h1 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
+  .card-head .meta { font-size: 12px; color: var(--ink-3); }
+
+  .list-scroll {
+    flex: 1; min-height: 0; overflow-y: auto; padding: 6px 14px 16px;
+    scrollbar-width: thin; scrollbar-color: transparent transparent;
+  }
+  .list-scroll::-webkit-scrollbar { width: 9px; }
+  .list-scroll::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
+  .list-scroll:hover, .list-scroll.is-scrolling { scrollbar-color: var(--thumb) transparent; }
+  .list-scroll:hover::-webkit-scrollbar-thumb, .list-scroll.is-scrolling::-webkit-scrollbar-thumb { background: var(--thumb); }
+
+  .task-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 11px 8px; border-radius: var(--r-control);
+  }
+  .task-row:hover { background: var(--hover); }
+  .task-row + .task-row { border-top: 1px solid var(--line); }
+  .task-check {
+    flex: none; width: 17px; height: 17px; border-radius: 6px;
+    border: 1.5px solid var(--line-strong);
+    display: grid; place-items: center; color: var(--bg);
+  }
+  .task-check.done { background: var(--ink); border-color: var(--ink); }
+  .task-main { flex: 1; min-width: 0; }
+  .task-title { font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task-row.done .task-title { color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--line-strong); }
+  .task-sub { font-size: 11.5px; color: var(--ink-3); margin-top: 1px; }
+  .task-status { flex: none; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 22px; padding: 0 9px; border-radius: var(--r-control);
+    font-size: 11px; font-weight: 560; white-space: nowrap;
+  }
+  .chip.queued { background: var(--hover); color: var(--ink-3); }
+  .chip.done { background: var(--hover); color: var(--ink-2); }
+  .chip.done svg { color: var(--accent-strong); }
+
+  /* running status = the Running Report loader, reused */
+  .rr-loader { display: flex; align-items: center; gap: 8px; }
+  .rr-grid { display: grid; grid-template-columns: repeat(3, 4px); gap: 1.5px; flex: none; }
+  .rr-cell { width: 4px; height: 4px; background: var(--ink); border-radius: 1px; }
+  .rr-cell.off { opacity: 0.09; }
+  .rr-cell.on { opacity: 0.18; animation: rr-pixel-on 650ms ease-in-out var(--d, 0ms) infinite; }
+  @keyframes rr-pixel-on { 0%,100% { opacity: 0.18; transform: scale(0.82); } 45% { opacity: 1; transform: scale(1); } }
+  .rr-label {
+    font-size: 11.5px; font-weight: 560; white-space: nowrap;
+    background-image: linear-gradient(90deg, var(--ink-3) 35%, var(--ink) 50%, var(--ink-3) 65%);
+    background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+    animation: rr-shimmer 1.4s linear infinite;
+  }
+  @keyframes rr-shimmer { 0% { background-position: 220% 0; } 100% { background-position: -220% 0; } }
+  .rr-elapsed { font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+
+  /* ---------- side rail card ---------- */
+  .side-card { width: 340px; flex: none; }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 18px 20px 6px; }
+  .stat {
+    padding: 12px 12px; border-radius: var(--r-control);
+    background: var(--hover);
+  }
+  .stat b { display: block; font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stat span { display: block; font-size: 11px; color: var(--ink-3); margin-top: 2px; }
+  .side-divider { height: 1px; background: var(--line); margin: 14px 20px 0; }
+  .activity-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 20px 18px;
+    scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  .activity-scroll::-webkit-scrollbar { width: 8px; }
+  .activity-scroll::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
+  .activity-scroll:hover, .activity-scroll.is-scrolling { scrollbar-color: var(--thumb) transparent; }
+  .activity-scroll:hover::-webkit-scrollbar-thumb, .activity-scroll.is-scrolling::-webkit-scrollbar-thumb { background: var(--thumb); }
+  .activity-row { display: flex; gap: 10px; padding: 8px 0; }
+  .activity-row + .activity-row { border-top: 1px solid var(--line); }
+  .activity-dot { flex: none; width: 6px; height: 6px; border-radius: 999px; background: var(--ink-3); margin-top: 5px; }
+  .activity-text { font-size: 12px; color: var(--ink-2); line-height: 1.4; }
+  .activity-time { font-size: 10.5px; color: var(--ink-3); margin-top: 2px; }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+</style>
+
+<div id="viewport">
+  <div id="stage">
+
+    <div class="aurora" aria-hidden="true">
+      <span class="b1"></span><span class="b2"></span><span class="b3"></span>
+    </div>
+
+    <div class="hud">
+      <button type="button" id="btnLight" class="on">Light</button>
+      <button type="button" id="btnDark">Dark</button>
+      <span class="div"></span>
+      <button type="button" id="btnFrost" class="on">Frost</button>
+      <button type="button" id="btnSolid">No-frost fallback</button>
+    </div>
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <button type="button" class="ws-row">
+        <span class="ws-mark">C</span>
+        <span class="ws-text">
+          <span class="ws-name">Creamery Ops</span>
+          <span class="ws-sub">Production Workspace</span>
+        </span>
+        <svg class="chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15l5 5 5-5M7 9l5-5 5 5"/></svg>
+      </button>
+
+      <label class="search-row">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="text" placeholder="Quick search" />
+        <kbd>/</kbd>
+      </label>
+
+      <button type="button" class="new-task" id="newTaskBtn">
+        <span>New task</span>
+        <span class="plus"><svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+      </button>
+
+      <div class="nav-scroll" id="navScroll">
+        <div class="nav-list" id="navList">
+          <span class="nav-pill" id="navPill"></span>
+
+          <div class="nav-section-label">Workspace</div>
+          <div class="nav-items" data-group="1"></div>
+
+          <div class="nav-section-label">Objects</div>
+          <div class="nav-items" data-group="2"></div>
+
+          <div class="nav-section-label" style="margin-top:4px;">Recent</div>
+          <div style="display:flex;flex-direction:column;gap:1px;">
+            <div class="recent-item"><span class="r-name">Batch #204 — Cheddar Wheel</span><span class="r-meta">Cold Storage B</span></div>
+            <div class="recent-item"><span class="r-name">PO-1042 · Vale Dairy Farms</span><span class="r-meta">Renewal draft</span></div>
+            <div class="recent-item"><span class="r-name">QA Report — Aug 15</span><span class="r-meta">Line 2 pasteurizer</span></div>
+            <div class="recent-item"><span class="r-name">Batch #203 — Gouda</span><span class="r-meta">Aging room 4</span></div>
+            <div class="recent-item"><span class="r-name">Recall check — Lot 88</span><span class="r-meta">Closed, no action</span></div>
+            <div class="recent-item"><span class="r-name">Supplier audit — Hollow Creek</span><span class="r-meta">Scheduled Aug 22</span></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- WORK AREA -->
+    <main class="workarea">
+      <section class="card main-card">
+        <div class="card-head">
+          <h1>Agent tasks</h1>
+          <span class="meta">4 running · 3 queued · 6 done today</span>
+        </div>
+        <div class="list-scroll" id="taskScroll">
+          <div class="task-row">
+            <span class="task-check"></span>
+            <span class="task-main">
+              <div class="task-title">Reconcile inventory count — Cold Storage B</div>
+              <div class="task-sub">Started 0.0s ago</div>
+            </span>
+            <span class="task-status">
+              <span class="rr-loader">
+                <span class="rr-grid" id="rrGrid"></span>
+                <span class="rr-label">Churning</span>
+                <span class="rr-elapsed" id="rrElapsed">0.0s</span>
+              </span>
+            </span>
+          </div>
+          <div class="task-row">
+            <span class="task-check"></span>
+            <span class="task-main">
+              <div class="task-title">Flag expiring batch — Lot 92 Brie</div>
+              <div class="task-sub">Queued behind 2 tasks</div>
+            </span>
+            <span class="task-status"><span class="chip queued">Queued</span></span>
+          </div>
+          <div class="task-row">
+            <span class="task-check"></span>
+            <span class="task-main">
+              <div class="task-title">Draft supplier renewal — Vale Dairy Farms</div>
+              <div class="task-sub">Queued behind 1 task</div>
+            </span>
+            <span class="task-status"><span class="chip queued">Queued</span></span>
+          </div>
+          <div class="task-row">
+            <span class="task-check"></span>
+            <span class="task-main">
+              <div class="task-title">Auto-generate QA report — Line 2, Aug 16</div>
+              <div class="task-sub">Queued</div>
+            </span>
+            <span class="task-status"><span class="chip queued">Queued</span></span>
+          </div>
+          <div class="task-row done">
+            <span class="task-check done"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg></span>
+            <span class="task-main">
+              <div class="task-title">Match cold-chain temp log to Batch #203</div>
+              <div class="task-sub">Finished 12m ago</div>
+            </span>
+            <span class="task-status"><span class="chip done"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg>Done</span></span>
+          </div>
+          <div class="task-row done">
+            <span class="task-check done"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg></span>
+            <span class="task-main">
+              <div class="task-title">Reprice Gouda wheels for wholesale catalog</div>
+              <div class="task-sub">Finished 34m ago</div>
+            </span>
+            <span class="task-status"><span class="chip done"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg>Done</span></span>
+          </div>
+          <div class="task-row done">
+            <span class="task-check done"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg></span>
+            <span class="task-main">
+              <div class="task-title">Close recall check — Lot 88</div>
+              <div class="task-sub">Finished 1h ago</div>
+            </span>
+            <span class="task-status"><span class="chip done"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg>Done</span></span>
+          </div>
+          <div class="task-row done">
+            <span class="task-check done"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg></span>
+            <span class="task-main">
+              <div class="task-title">Send weekly yield summary to ops lead</div>
+              <div class="task-sub">Finished 2h ago</div>
+            </span>
+            <span class="task-status"><span class="chip done"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg>Done</span></span>
+          </div>
+          <div class="task-row done">
+            <span class="task-check done"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg></span>
+            <span class="task-main">
+              <div class="task-title">Verify supplier invoice — Hollow Creek #338</div>
+              <div class="task-sub">Finished 3h ago</div>
+            </span>
+            <span class="task-status"><span class="chip done"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5l4 4 8-9"/></svg>Done</span></span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="card side-card">
+        <div class="card-head" style="border-bottom:none;">
+          <h1>Today</h1>
+        </div>
+        <div class="stat-grid">
+          <div class="stat"><b>4</b><span>Running</span></div>
+          <div class="stat"><b>3</b><span>Queued</span></div>
+          <div class="stat"><b>6</b><span>Done</span></div>
+          <div class="stat"><b>212</b><span>Batches tracked</span></div>
+        </div>
+        <div class="side-divider"></div>
+        <div class="activity-scroll" id="activityScroll">
+          <div class="activity-row"><span class="activity-dot"></span><span><span class="activity-text">Batch #204 moved to aging room 2</span><div class="activity-time">2 min ago</div></span></div>
+          <div class="activity-row"><span class="activity-dot"></span><span><span class="activity-text">Vale Dairy Farms confirmed delivery window</span><div class="activity-time">18 min ago</div></span></div>
+          <div class="activity-row"><span class="activity-dot"></span><span><span class="activity-text">Cold Storage B temp back within range</span><div class="activity-time">41 min ago</div></span></div>
+          <div class="activity-row"><span class="activity-dot"></span><span><span class="activity-text">Lot 88 recall check closed, no action needed</span><div class="activity-time">1h ago</div></span></div>
+          <div class="activity-row"><span class="activity-dot"></span><span><span class="activity-text">Weekly yield summary sent to ops lead</span><div class="activity-time">2h ago</div></span></div>
+          <div class="activity-row"><span class="activity-dot"></span><span><span class="activity-text">Hollow Creek invoice #338 verified</span><div class="activity-time">3h ago</div></span></div>
+          <div class="activity-row"><span class="activity-dot"></span><span><span class="activity-text">Gouda wholesale pricing updated</span><div class="activity-time">3h ago</div></span></div>
+          <div class="activity-row"><span class="activity-dot"></span><span><span class="activity-text">New supplier audit scheduled — Hollow Creek</span><div class="activity-time">5h ago</div></span></div>
+        </div>
+      </aside>
+    </main>
+
+  </div>
+</div>
+
+<script>
+  // ---------- nav items ----------
+  const GROUPS = {
+    1: [
+      { key: "activity", label: "Home", icon: "activity" },
+      { key: "tasks", label: "Agent tasks", icon: "tasks", count: true, active: true },
+      { key: "dashboard", label: "Inbox", icon: "dashboard" },
+    ],
+    2: [
+      { key: "spaces", label: "Suppliers", icon: "spaces", plus: true },
+      { key: "analytics", label: "Inventory", icon: "analytics" },
+    ],
+  };
+  const ICONS = {
+    activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+    tasks: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+    spaces: '<path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>',
+    dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    analytics: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  };
+  function svgIcon(kind) {
+    return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ICONS[kind] + '</svg>';
+  }
+
+  let activeKey = "tasks";
+  let badge = 4;
+
+  function buildGroup(groupEl, items) {
+    groupEl.innerHTML = "";
+    items.forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "nav-item" + (item.key === activeKey ? " active" : "");
+      btn.dataset.key = item.key;
+      btn.innerHTML =
+        '<span class="ic">' + svgIcon(item.icon) + '</span>' +
+        '<span class="lbl">' + item.label + '</span>' +
+        (item.count ? '<span class="count" data-count>' + badge + '</span>' : '') +
+        (item.plus ? '<span class="plusbtn"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>' : '');
+      groupEl.appendChild(btn);
+    });
+  }
+  document.querySelectorAll(".nav-items").forEach((el) => {
+    buildGroup(el, GROUPS[el.dataset.group]);
+  });
+
+  const navList = document.getElementById("navList");
+  const navPill = document.getElementById("navPill");
+
+  function movePill(key) {
+    const target = navList.querySelector('.nav-item[data-key="' + key + '"]');
+    if (!target) { navPill.style.opacity = 0; return; }
+    const listRect = navList.getBoundingClientRect();
+    const r = target.getBoundingClientRect();
+    navPill.style.top = (r.top - listRect.top) + "px";
+    navPill.style.height = r.height + "px";
+    navPill.style.opacity = 1;
+  }
+
+  function setActive(key) {
+    activeKey = key;
+    navList.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.key === key));
+    movePill(key);
+  }
+
+  navList.addEventListener("mouseenter", (e) => {
+    const item = e.target.closest && e.target.closest(".nav-item");
+    if (item) movePill(item.dataset.key);
+  }, true);
+  navList.addEventListener("mouseleave", () => movePill(activeKey));
+  navList.addEventListener("click", (e) => {
+    const item = e.target.closest(".nav-item");
+    if (item) setActive(item.dataset.key);
+  });
+  requestAnimationFrame(() => movePill(activeKey));
+  window.addEventListener("resize", () => movePill(activeKey));
+
+  document.getElementById("newTaskBtn").addEventListener("click", () => {
+    badge += 1;
+    setActive("tasks");
+    navList.querySelectorAll("[data-count]").forEach((c) => {
+      c.textContent = badge;
+      c.classList.remove("pop");
+      void c.offsetWidth;
+      c.classList.add("pop");
+    });
+  });
+
+  // ---------- Running Report loader (reused skill), inside the tasks list ----------
+  (function () {
+    const chevron = Array.from({ length: 9 }, (_, i) => {
+      const r = Math.floor(i / 3), c = i % 3;
+      return (c + Math.abs(r - 1)) * 90;
+    });
+    const grid = document.getElementById("rrGrid");
+    chevron.forEach((d) => {
+      const cell = document.createElement("span");
+      cell.className = "rr-cell on";
+      cell.style.setProperty("--d", d + "ms");
+      grid.appendChild(cell);
+    });
+    let ds = 0;
+    const el = document.getElementById("rrElapsed");
+    setInterval(() => {
+      ds += 1;
+      const total = ds / 10;
+      el.textContent = total < 60 ? total.toFixed(1) + "s" : Math.floor(total / 60) + "m " + (total % 60).toFixed(1) + "s";
+    }, 100);
+  })();
+
+  // ---------- auto-hide scrollbars: reveal on active scroll, native thumb otherwise hover-only ----------
+  function autoHideOnScroll(el) {
+    let t;
+    el.addEventListener("scroll", () => {
+      el.classList.add("is-scrolling");
+      clearTimeout(t);
+      t = setTimeout(() => el.classList.remove("is-scrolling"), 900);
+    }, { passive: true });
+  }
+  ["viewport", "navScroll", "taskScroll", "activityScroll"].forEach((id) => {
+    autoHideOnScroll(document.getElementById(id));
+  });
+
+  // ---------- HUD: theme + frost fallback toggles (review aids) ----------
+  const root = document.documentElement;
+  const btnLight = document.getElementById("btnLight");
+  const btnDark = document.getElementById("btnDark");
+  function setTheme(mode) {
+    if (mode === "dark") { root.setAttribute("data-theme", "dark"); }
+    else { root.setAttribute("data-theme", "light"); }
+    btnLight.classList.toggle("on", mode === "light");
+    btnDark.classList.toggle("on", mode === "dark");
+  }
+  btnLight.addEventListener("click", () => setTheme("light"));
+  btnDark.addEventListener("click", () => setTheme("dark"));
+
+  const btnFrost = document.getElementById("btnFrost");
+  const btnSolid = document.getElementById("btnSolid");
+  function setFrost(on) {
+    document.body.classList.toggle("force-solid", !on);
+    btnFrost.classList.toggle("on", on);
+    btnSolid.classList.toggle("on", !on);
+  }
+  btnFrost.addEventListener("click", () => setFrost(true));
+  btnSolid.addEventListener("click", () => setFrost(false));
+</script>

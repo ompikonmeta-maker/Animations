@@ -1,0 +1,246 @@
+<title>Delayed Tooltip</title>
+<style>
+  :root {
+    --bg: #f1ede3;
+    --ink: #1e1b16;
+    --ink-2: #5c564a;
+    --ink-3: #948c7b;
+    --line: rgba(30, 27, 22, 0.10);
+    --line-strong: rgba(30, 27, 22, 0.16);
+    --accent: #c97c1f;
+    --accent-strong: #a3620f;
+    --accent-tint: rgba(201, 124, 31, 0.13);
+    --danger: #ae4b3f;
+    --danger-tint: rgba(174, 75, 63, 0.12);
+
+    --card: #fbf9f4;
+    --hover: rgba(30, 27, 22, 0.05);
+    --shadow-card: 0 1px 2px rgba(30, 27, 22, 0.05), 0 16px 40px -20px rgba(30, 27, 22, 0.28);
+    --shadow-hairline: inset 0 0 0 1px var(--line);
+    --shadow-tooltip: 0 4px 10px rgba(30, 27, 22, 0.16), 0 14px 26px -10px rgba(30, 27, 22, 0.24);
+
+    --r-card: 16px;
+    --r-control: 11px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121110;
+      --ink: #f2ede3;
+      --ink-2: #b6ae9c;
+      --ink-3: #6b6458;
+      --line: rgba(242, 237, 227, 0.10);
+      --line-strong: rgba(242, 237, 227, 0.16);
+      --accent: #e6a23c;
+      --accent-strong: #f0b25b;
+      --accent-tint: rgba(230, 162, 60, 0.16);
+      --danger: #e08376;
+      --danger-tint: rgba(224, 131, 118, 0.14);
+
+      --card: #1b1917;
+      --hover: rgba(242, 237, 227, 0.07);
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 20px 48px -22px rgba(0, 0, 0, 0.65);
+      --shadow-tooltip: 0 6px 14px rgba(0, 0, 0, 0.45), 0 16px 30px -12px rgba(0, 0, 0, 0.5);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121110;
+    --ink: #f2ede3;
+    --ink-2: #b6ae9c;
+    --ink-3: #6b6458;
+    --line: rgba(242, 237, 227, 0.10);
+    --line-strong: rgba(242, 237, 227, 0.16);
+    --accent: #e6a23c;
+    --accent-strong: #f0b25b;
+    --accent-tint: rgba(230, 162, 60, 0.16);
+    --danger: #e08376;
+    --danger-tint: rgba(224, 131, 118, 0.14);
+
+    --card: #1b1917;
+    --hover: rgba(242, 237, 227, 0.07);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 20px 48px -22px rgba(0, 0, 0, 0.65);
+    --shadow-tooltip: 0 6px 14px rgba(0, 0, 0, 0.45), 0 16px 30px -12px rgba(0, 0, 0, 0.5);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); }
+  body {
+    color: var(--ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: clamp(20px, 5vw, 56px);
+    display: flex;
+    justify-content: center;
+  }
+  .page { width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 28px; }
+
+  .page-head { display: flex; flex-direction: column; gap: 10px; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+  .eyebrow { font-size: 11px; font-weight: 600; letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); }
+  h1 { margin: 0; font-size: clamp(24px, 4vw, 30px); font-weight: 650; letter-spacing: -0.015em; text-wrap: balance; }
+  .page-head p { margin: 0; max-width: 58ch; color: var(--ink-2); font-size: 14.5px; line-height: 1.6; }
+  .page-head kbd { font-family: ui-monospace, monospace; font-size: 11px; padding: 1px 5px; border-radius: 5px; background: var(--hover); color: var(--ink-2); }
+
+  .card { background: var(--card); border-radius: var(--r-card); box-shadow: var(--shadow-card), var(--shadow-hairline); }
+
+  /* ---------- demo 1: icon toolbar on a batch card ---------- */
+  .batch-card { padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .batch-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .batch-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .batch-meta { font-size: 12px; color: var(--ink-3); }
+  .toolbar { display: flex; align-items: center; gap: 4px; flex: none; }
+
+  .icon-btn {
+    width: 32px; height: 32px;
+    display: grid; place-items: center;
+    border: none; background: transparent;
+    border-radius: var(--r-control);
+    color: var(--ink-2);
+    cursor: pointer;
+  }
+  .icon-btn:hover { background: var(--hover); color: var(--ink); }
+  .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .icon-btn[disabled] {
+    color: var(--ink-3);
+    cursor: not-allowed;
+    pointer-events: none;   /* let hit-testing fall through to the tooltip wrapper — see gotchas */
+  }
+  .icon-btn.danger:hover { background: var(--danger-tint); color: var(--danger); }
+
+  /* ---------- tooltip ---------- */
+  .tooltip-wrap { position: relative; display: inline-flex; }
+  .tooltip {
+    position: absolute;
+    left: 50%;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 10px;
+    border-radius: var(--r-control);
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 12px;
+    font-weight: 560;
+    line-height: 1.3;
+    white-space: nowrap;
+    box-shadow: var(--shadow-tooltip);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateX(-50%) scale(0.85);
+    transition: opacity 0.1s, transform 0.1s;
+  }
+  .tooltip.placement-top { bottom: calc(100% + 9px); transform-origin: bottom center; }
+  .tooltip.placement-bottom { top: calc(100% + 9px); transform-origin: top center; }
+
+  .tooltip-wrap.show .tooltip {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+    transition: opacity 0.15s, transform 0.15s;
+  }
+
+  .tooltip-arrow { position: absolute; width: 7px; height: 7px; background-color: inherit; }
+  .tooltip.placement-top .tooltip-arrow { bottom: -3px; left: 50%; transform: translateX(-50%) rotate(45deg); }
+  .tooltip.placement-bottom .tooltip-arrow { top: -3px; left: 50%; transform: translateX(-50%) rotate(45deg); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tooltip { transition: opacity 0.01ms !important; transform: translateX(-50%) scale(1) !important; }
+  }
+
+  /* ---------- demo 2: card header, bottom placement ---------- */
+  .header-card { padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; }
+  .header-card h2 { margin: 0; font-size: 14.5px; font-weight: 650; }
+
+  /* ---------- spec strip ---------- */
+  .spec { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 4px 2px; }
+  .spec div { font-size: 12px; color: var(--ink-2); }
+  .spec b { color: var(--ink); font-weight: 600; }
+</style>
+
+<div class="page">
+  <div class="page-head">
+    <span class="eyebrow">Hover disclosure · component preview</span>
+    <h1>Delayed Tooltip</h1>
+    <p>Hover (or focus with <kbd>Tab</kbd>) any icon button below. The label waits 400ms before appearing — long enough to ignore a pointer just passing through — then fades and scales in over 150ms. Moving away hides it immediately, no delay.</p>
+  </div>
+
+  <div class="spec">
+    <div><b>400ms</b> show delay</div>
+    <div><b>0ms</b> hide delay</div>
+    <div><b>150ms</b> show transition</div>
+    <div><b>100ms</b> hide transition</div>
+    <div><b>Esc</b> dismisses</div>
+  </div>
+
+  <div class="card header-card">
+    <h2>Cold Storage B</h2>
+    <span class="tooltip-wrap" data-tooltip="More actions" data-placement="bottom">
+      <button type="button" class="icon-btn" aria-label="More actions">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+      </button>
+      <span class="tooltip placement-bottom"><span class="tooltip-arrow"></span><span class="tooltip-label"></span></span>
+    </span>
+  </div>
+
+  <div class="card batch-card">
+    <div class="batch-info">
+      <span class="batch-title">Batch #206 — Gouda</span>
+      <span class="batch-meta">Cold Storage A · 480L</span>
+    </div>
+    <div class="toolbar">
+      <span class="tooltip-wrap" data-tooltip="Export batch record">
+        <button type="button" class="icon-btn" aria-label="Export batch record">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>
+        </button>
+        <span class="tooltip placement-top"><span class="tooltip-arrow"></span><span class="tooltip-label"></span></span>
+      </span>
+
+      <span class="tooltip-wrap" data-tooltip="Duplicate batch">
+        <button type="button" class="icon-btn" aria-label="Duplicate batch">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg>
+        </button>
+        <span class="tooltip placement-top"><span class="tooltip-arrow"></span><span class="tooltip-label"></span></span>
+      </span>
+
+      <span class="tooltip-wrap" data-tooltip="Move to archive">
+        <button type="button" class="icon-btn" aria-label="Move to archive">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>
+        </button>
+        <span class="tooltip placement-top"><span class="tooltip-arrow"></span><span class="tooltip-label"></span></span>
+      </span>
+
+      <span class="tooltip-wrap" data-tooltip="Requires admin role to delete a production batch">
+        <button type="button" class="icon-btn danger" aria-label="Delete batch" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m-8 0v12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V7"/></svg>
+        </button>
+        <span class="tooltip placement-top"><span class="tooltip-arrow"></span><span class="tooltip-label"></span></span>
+      </span>
+    </div>
+  </div>
+</div>
+
+<script>
+  function initTooltip(wrap) {
+    const label = wrap.dataset.tooltip;
+    const bubble = wrap.querySelector(".tooltip");
+    bubble.querySelector(".tooltip-label").textContent = label;
+    bubble.id = "tt-" + Math.random().toString(36).slice(2, 9);
+    wrap.setAttribute("aria-describedby", bubble.id);
+
+    let timer = null;
+    function show() {
+      clearTimeout(timer);
+      timer = setTimeout(() => wrap.classList.add("show"), 400);
+    }
+    function hide() {
+      clearTimeout(timer);
+      wrap.classList.remove("show");
+    }
+    wrap.addEventListener("mouseenter", show);
+    wrap.addEventListener("mouseleave", hide);
+    wrap.addEventListener("focusin", show);
+    wrap.addEventListener("focusout", hide);
+    wrap.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
+  }
+
+  document.querySelectorAll(".tooltip-wrap").forEach(initTooltip);
+</script>
